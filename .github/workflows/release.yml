@@ -1,0 +1,86 @@
+name: Release
+
+# Build the installer and publish it to a GitHub Release when a version tag is
+# pushed (e.g. v0.2.1), or on manual dispatch. This is what keeps the Releases
+# page in sync with the code: a plain `git push` never rebuilds a binary, so
+# the .pkg/.dmg are produced and uploaded here.
+#
+# Signing is optional. Set the repo secrets CODESIGN_IDENTITY (Developer ID
+# Application) and SIGN_IDENTITY (Developer ID Installer) to ship a signed
+# build; without them the scripts ad-hoc sign, which installs and grants
+# permissions locally but is not notarized.
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)build and publish, e.g. v0.2.1'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Resolve version from tag
+        id: v
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Add Rust targets (universal binaries)
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Install just
+        run: brew install just
+
+      - name: Toolchain versions
+        run: swift --version && cargo --version && node --version
+
+      - name: Stamp version into Info.plist
+        run: |
+          /usr/libexec/PlistBuddy -c \
+            "Set :CFBundleShortVersionString ${{ steps.v.outputs.version }}" \
+            app/ClipIRApp/Sources/ClipIRApp/Info.plist
+
+      - name: Build components (daemon, cli, extension, app)
+        run: just build-daemon build-cli build-extension build-app
+
+      - name: Package .pkg + .dmg + checksums
+        env:
+          CODESIGN_IDENTITY: ${{ secrets.CODESIGN_IDENTITY }}
+          SIGN_IDENTITY: ${{ secrets.SIGN_IDENTITY }}
+        run: bash scripts/build-dmg.sh
+
+      - name: Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          TAG="${{ steps.v.outputs.tag }}"
+          ASSETS=( "target/ClipIR-$V.pkg" "target/ClipIR-$V.dmg" "target/SHA256SUMS.txt" )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" --title "ClipIR $V" --generate-notes "${ASSETS[@]}"
+          fi

@@ -1,0 +1,51 @@
+name: CI
+
+# Build and test on every push and pull request to main. This catches
+# regressions (a broken build, a failing test) before they reach a release.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust workspace
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: cargo build --workspace --release
+      - name: Test
+        run: cargo test --workspace
+
+  app:
+    name: SwiftUI app
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Build (release)
+        run: cd app/ClipIRApp && swift build -c release
+      - name: Test
+        run: cd app/ClipIRApp && swift test
+
+  extension:
+    name: Chrome extension
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install
+        run: cd extension && npm install
+      - name: Build
+        run: cd extension && npm run build
