@@ -77,22 +77,24 @@ enum PermissionChecker {
         timeoutNanoseconds: UInt64 = 4_000_000_000
     ) async -> ScreenRecordingStatus {
         let service = ScreenCaptureService()
-        var granted = isScreenRecordingGranted()
 
-        if granted, await service.captureMainDisplay() != nil {
+        // A real capture is authoritative and reflects the live grant, unlike
+        // CGPreflightScreenCaptureAccess which caches "false" until relaunch.
+        if await service.captureMainDisplay() != nil {
             return ScreenRecordingStatus(granted: true, captureReady: true)
         }
 
         let startedAt = DispatchTime.now().uptimeNanoseconds
         while DispatchTime.now().uptimeNanoseconds - startedAt < timeoutNanoseconds {
             try? await Task.sleep(nanoseconds: 250_000_000)
-            granted = isScreenRecordingGranted() || granted
-            if granted, await service.captureMainDisplay() != nil {
+            if await service.captureMainDisplay() != nil {
                 return ScreenRecordingStatus(granted: true, captureReady: true)
             }
         }
 
-        return ScreenRecordingStatus(granted: granted, captureReady: false)
+        // Capture never succeeded. Fall back to the preflight bit so a grant that
+        // only takes effect after relaunch is still reflected as granted.
+        return ScreenRecordingStatus(granted: isScreenRecordingGranted(), captureReady: false)
     }
 
     /// Kick off the full Screen Recording grant flow from the main app.

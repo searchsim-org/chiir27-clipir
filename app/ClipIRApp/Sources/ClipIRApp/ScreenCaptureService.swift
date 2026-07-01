@@ -10,13 +10,14 @@ final class ScreenCaptureService {
     /// Capture the main display as raw BGRA pixel data.
     /// Returns (width, height, bgra_bytes) or nil if capture fails.
     func captureMainDisplay() async -> (Int, Int, Data)? {
-        guard hasPermission() else { return nil }
-
-        // Use SCScreenshotManager on macOS 14+
+        // On macOS 14+ let ScreenCaptureKit be the gate: it fails when the grant
+        // is missing and succeeds the moment it is present, so a fresh grant is
+        // detected even while CGPreflightScreenCaptureAccess still reports
+        // "false" for this process (that bit only refreshes on relaunch).
         if #available(macOS 14.0, *) {
             return await captureViaSCK()
         }
-        // Fallback to CoreGraphics
+        guard hasPermission() else { return nil }
         return captureViaCG()
     }
 

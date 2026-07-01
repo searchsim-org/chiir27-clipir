@@ -582,6 +582,28 @@ struct OnboardingView: View {
                     granted: appState.accessibilityGranted,
                     action: { openPermissionSettings(isScreenRecording: false) }
                 )
+
+                HStack(spacing: 16) {
+                    Button {
+                        recheckPermission(.screenRecording, returnedFromSettings: true)
+                        recheckPermission(.accessibility, returnedFromSettings: true)
+                    } label: {
+                        Label("Recheck", systemImage: "arrow.clockwise")
+                            .font(BrandFont.text(12, .semibold)).foregroundColor(inkSoft)
+                    }.buttonStyle(.plain)
+                    Spacer()
+                    Button { restartApp() } label: {
+                        Label("Restart ClipIR", systemImage: "arrow.triangle.2.circlepath")
+                            .font(BrandFont.text(12, .semibold)).foregroundColor(warmOrange)
+                    }.buttonStyle(.plain)
+                }
+                .padding(.horizontal, 4).padding(.top, 2)
+
+                Text("Just enabled one and it still says off? Screen Recording usually applies only after you restart ClipIR.")
+                    .font(BrandFont.text(11)).foregroundColor(inkSoft.opacity(0.75))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
             }
             .frame(maxWidth: 448)
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -1255,29 +1277,21 @@ struct OnboardingView: View {
 
         Task { @MainActor in
             if isScreenRecording {
-                if screenRecordingNeedsManualSettings {
-                    await ServiceController.prepareForAppOwnedPermissionRequestAsync()
-                    PermissionChecker.openScreenRecordingSettings()
-                    awaitingSettingsReturn = .screenRecording
-                    probingPermission = nil
-                    return
-                }
-
-                let granted = await PermissionChecker.requestScreenRecordingAndOpenSettingsIfNeeded()
-                if granted {
-                    let status = await PermissionChecker.resolveScreenRecordingStatus(
-                        timeoutNanoseconds: 1_500_000_000
-                    )
-                    appState.screenRecordingGranted = status.granted
-                    screenRecordingNeedsRestart = status.granted && !status.captureReady
-                    screenRecordingNeedsManualSettings = false
-                    awaitingSettingsReturn = status.granted ? nil : .screenRecording
-                } else {
-                    appState.screenRecordingGranted = false
-                    screenRecordingNeedsRestart = false
-                    screenRecordingNeedsManualSettings = true
-                    awaitingSettingsReturn = .screenRecording
-                }
+                // Quiesce any stray daemon so ClipIR itself is the TCC principal,
+                // exercise a capture so ClipIR registers in the Screen Recording
+                // list, then take the user straight to that pane. macOS may only
+                // apply the grant after a relaunch, so we do not force "granted"
+                // here; the return recheck (a real capture) settles it.
+                await ServiceController.prepareForAppOwnedPermissionRequestAsync()
+                _ = await ScreenCaptureService().captureMainDisplay()
+                PermissionChecker.openScreenRecordingSettings()
+                let status = await PermissionChecker.resolveScreenRecordingStatus(
+                    timeoutNanoseconds: 1_500_000_000
+                )
+                appState.screenRecordingGranted = status.granted
+                screenRecordingNeedsRestart = status.granted && !status.captureReady
+                screenRecordingNeedsManualSettings = false
+                awaitingSettingsReturn = status.granted ? nil : .screenRecording
                 probingPermission = nil
             } else {
                 let granted = await PermissionChecker.requestAccessibilityAndOpenSettingsIfNeeded()
