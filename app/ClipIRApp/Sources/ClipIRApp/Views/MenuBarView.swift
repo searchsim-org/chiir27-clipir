@@ -1092,26 +1092,18 @@ struct MenuBarView: View {
     /// the user explicitly asks for a manual fallback.
     private func requestScreenRecordingIfNeeded() {
         Task {
-            if screenRecordingNeedsManualSettings {
-                await ServiceController.prepareForAppOwnedPermissionRequestAsync()
-                PermissionChecker.openScreenRecordingSettings()
-                openedPermissionSettings = .screenRecording
-                return
-            }
-
-            let granted = await PermissionChecker.requestScreenRecordingAndOpenSettingsIfNeeded()
-            if granted {
-                let status = await PermissionChecker.resolveScreenRecordingStatus(
-                    timeoutNanoseconds: 1_500_000_000
-                )
-                appState.screenRecordingGranted = status.granted
-                screenRecordingNeedsManualSettings = !status.granted
-                openedPermissionSettings = status.granted ? nil : .screenRecording
-            } else {
-                appState.screenRecordingGranted = false
-                screenRecordingNeedsManualSettings = true
-                openedPermissionSettings = .screenRecording
-            }
+            // Register ClipIR with TCC (so it appears in the list), then open the
+            // Screen Recording pane directly. Detection uses a real capture, since
+            // CGPreflightScreenCaptureAccess caches false until relaunch.
+            await ServiceController.prepareForAppOwnedPermissionRequestAsync()
+            _ = await ScreenCaptureService().captureMainDisplay()
+            PermissionChecker.openScreenRecordingSettings()
+            let status = await PermissionChecker.resolveScreenRecordingStatus(
+                timeoutNanoseconds: 1_500_000_000
+            )
+            appState.screenRecordingGranted = status.granted
+            screenRecordingNeedsManualSettings = !status.granted
+            openedPermissionSettings = status.granted ? nil : .screenRecording
         }
     }
 
