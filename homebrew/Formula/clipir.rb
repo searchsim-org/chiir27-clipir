@@ -1,4 +1,4 @@
-class Clipiir < Formula
+class Clipir < Formula
   desc "Local, context-first assistant that remembers your work and drafts the next step"
   homepage "https://github.com/searchsim-org/ClipIR"
   license "MIT"
