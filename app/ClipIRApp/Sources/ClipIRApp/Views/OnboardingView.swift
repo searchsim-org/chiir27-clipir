@@ -2811,14 +2811,20 @@ struct OnboardingView: View {
             }
         }
 
-        var models = [
-            (annModel, "scene annotation"),
-            ("nomic-embed-text", "semantic search"),
-        ]
-        // Only add SOP model separately if different from annotation model
-        if sopModel != annModel {
-            models.insert((sopModel, "Skill generation"), at: 1)
-        }
+        // Build the immutable model list before the background closure captures
+        // it. Capturing a `var` in a @Sendable closure is a data race under
+        // strict concurrency; a `let` is captured safely by value.
+        let models: [(String, String)] = {
+            var list = [
+                (annModel, "scene annotation"),
+                ("nomic-embed-text", "semantic search"),
+            ]
+            // Only add SOP model separately if different from annotation model
+            if sopModel != annModel {
+                list.insert((sopModel, "Skill generation"), at: 1)
+            }
+            return list
+        }()
 
         DispatchQueue.global(qos: .userInitiated).async {
             // Check which models are already pulled

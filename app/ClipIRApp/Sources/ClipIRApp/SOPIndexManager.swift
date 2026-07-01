@@ -200,8 +200,9 @@ final class SOPIndexManager: ObservableObject {
 
         loadIndex()
         timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            guard let self else { return }
             Task { @MainActor in
-                self?.loadIndex()
+                self.loadIndex()
             }
         }
     }
@@ -360,8 +361,9 @@ final class SOPIndexManager: ObservableObject {
 
         // Refresh index after 2 seconds to pick up worker's response
         Timer.scheduledTimer(withTimeInterval: 2.0, repeats: false) { [weak self] _ in
+            guard let self else { return }
             Task { @MainActor in
-                self?.loadIndex()
+                self.loadIndex()
             }
         }
     }

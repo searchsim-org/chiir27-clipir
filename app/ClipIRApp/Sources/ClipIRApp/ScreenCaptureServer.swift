@@ -158,9 +158,12 @@ final class ScreenCaptureServer {
             return
         }
 
-        // Run async capture, bridging to sync with semaphore
-        var result: (Int, Int, Data)?
+        // Run async capture, bridging to sync with semaphore.
+        // nonisolated(unsafe): the semaphore is the synchronization. The Task
+        // writes result then signals; the caller reads it only after wait(),
+        // so the single write happens-before the read and is race-free.
         let semaphore = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var result: (Int, Int, Data)?
         Task {
             result = await captureService.captureMainDisplay()
             semaphore.signal()
