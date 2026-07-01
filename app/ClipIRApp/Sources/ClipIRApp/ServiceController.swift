@@ -179,6 +179,17 @@ final class ServiceController {
         _ = shell("/usr/bin/killall", args: ["ah-observer"])
     }
 
+    /// Async wrapper that runs `prepareForAppOwnedPermissionRequest` off the
+    /// main thread. That quiesce path spawns `launchctl`, `ps`, and `killall`
+    /// and sleeps for up to a couple of seconds. Invoking it directly from the
+    /// permission UI (all @MainActor) froze the app with the spinning-wheel
+    /// cursor. Await this from UI code so the main thread stays responsive.
+    static func prepareForAppOwnedPermissionRequestAsync() async {
+        await Task.detached(priority: .userInitiated) {
+            ServiceController.prepareForAppOwnedPermissionRequest()
+        }.value
+    }
+
     /// Remove native host registration while onboarding/permissions are active.
     /// This prevents an already-installed browser extension from respawning the
     /// daemon and surfacing it as a second TCC principal during setup.

@@ -1256,7 +1256,7 @@ struct OnboardingView: View {
         Task { @MainActor in
             if isScreenRecording {
                 if screenRecordingNeedsManualSettings {
-                    ServiceController.prepareForAppOwnedPermissionRequest()
+                    await ServiceController.prepareForAppOwnedPermissionRequestAsync()
                     PermissionChecker.openScreenRecordingSettings()
                     awaitingSettingsReturn = .screenRecording
                     probingPermission = nil

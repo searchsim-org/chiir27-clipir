@@ -47,7 +47,12 @@ final class ScreenCaptureService {
         // throws before reaching the capture call).
         // DO NOT use CGRequestScreenCaptureAccess — it triggers stale prompts
         // for previously-seen binaries from the same developer on Tahoe.
-        _ = CGDisplayCreateImage(CGMainDisplayID())
+        // Run the trigger off the main thread. CGDisplayCreateImage can stall
+        // for a beat while TCC spins up, and this method is @MainActor. TCC
+        // attribution is per process, so the calling thread does not matter.
+        await Task.detached(priority: .userInitiated) {
+            _ = CGDisplayCreateImage(CGMainDisplayID())
+        }.value
 
         // Tahoe can lag between the request call and the Settings pane showing
         // the new app entry. Poll preflight for a short bounded window before

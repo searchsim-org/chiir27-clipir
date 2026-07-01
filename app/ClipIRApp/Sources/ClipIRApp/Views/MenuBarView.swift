@@ -1093,7 +1093,7 @@ struct MenuBarView: View {
     private func requestScreenRecordingIfNeeded() {
         Task {
             if screenRecordingNeedsManualSettings {
-                ServiceController.prepareForAppOwnedPermissionRequest()
+                await ServiceController.prepareForAppOwnedPermissionRequestAsync()
                 PermissionChecker.openScreenRecordingSettings()
                 openedPermissionSettings = .screenRecording
                 return

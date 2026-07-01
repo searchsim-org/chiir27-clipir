@@ -104,7 +104,7 @@ enum PermissionChecker {
     @MainActor
     @discardableResult
     static func requestScreenRecordingAndOpenSettingsIfNeeded() async -> Bool {
-        ServiceController.prepareForAppOwnedPermissionRequest()
+        await ServiceController.prepareForAppOwnedPermissionRequestAsync()
         NSApp.activate(ignoringOtherApps: true)
         return await requestScreenRecording()
     }
