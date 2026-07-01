@@ -73,17 +73,30 @@ final class SOPEntryTests: XCTestCase {
     // MARK: - Display Title
 
     func testDisplayTitleUsesShortTitle() throws {
-        let json = """
+        // An opaque hash-slug title falls back to the VLM short_title.
+        let slugJSON = """
         {
-            "sop_id": "t1", "slug": "s", "title": "Very Long Title Here",
+            "sop_id": "t1", "slug": "s",
+            "title": "focus_session_9f8e7d6c5b4a3f2e1d0c9b8a7654",
             "short_title": "Short",
             "source": "focus", "status": "ok", "confidence": 0.5,
             "created_at": "2026-03-10T10:00:00Z"
         }
         """.data(using: .utf8)!
+        let slugEntry = try JSONDecoder().decode(SOPEntry.self, from: slugJSON)
+        XCTAssertEqual(slugEntry.displayTitle, "Short")
 
-        let entry = try JSONDecoder().decode(SOPEntry.self, from: json)
-        XCTAssertEqual(entry.displayTitle, "Short")
+        // A human-readable title is kept as-is, even when a short_title exists.
+        let humanJSON = """
+        {
+            "sop_id": "t2", "slug": "s", "title": "Very Long Title Here",
+            "short_title": "Short",
+            "source": "focus", "status": "ok", "confidence": 0.5,
+            "created_at": "2026-03-10T10:00:00Z"
+        }
+        """.data(using: .utf8)!
+        let humanEntry = try JSONDecoder().decode(SOPEntry.self, from: humanJSON)
+        XCTAssertEqual(humanEntry.displayTitle, "Very Long Title Here")
     }
 
     func testDisplayTitleStripsNoisePrefix() throws {
