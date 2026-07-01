@@ -1,0 +1,48 @@
+ClipIR — Installation
+======================
+
+ClipIR is a local, context-first assistant. It quietly remembers what you were
+doing, surfaces where you left off, learns the workflows you repeat, and drafts
+the next step for you to approve. Everything runs on your Mac by default.
+
+------------------------------------------------------------
+Install
+------------------------------------------------------------
+
+1. Double-click  ClipIR-<version>.pkg
+
+2. If macOS says it "cannot be opened because it is from an unidentified
+   developer", that's expected — this build isn't notarized with a paid Apple
+   Developer ID. To open it anyway:
+
+       Right-click (or Control-click) the .pkg  →  Open  →  Open
+
+   (Or remove the download quarantine in Terminal:
+       xattr -d com.apple.quarantine ~/Downloads/ClipIR-<version>.pkg )
+
+3. Follow the installer. It sets up the menu-bar app, the local capture daemon,
+   and the Python worker, and registers the background service.
+
+4. On first launch, ClipIR walks you through granting Screen Recording and
+   Accessibility permissions, and (optionally) installing the local model.
+
+------------------------------------------------------------
+Requirements
+------------------------------------------------------------
+
+- macOS 13 (Ventura) or later
+- Python 3.11+ on the system (the installer builds the worker's virtual
+  environment from it). If missing:  brew install python@3.13
+- For local AI features: Ollama with a vision model (the onboarding walkthrough
+  helps you set this up).
+
+------------------------------------------------------------
+Uninstall
+------------------------------------------------------------
+
+  - Quit ClipIR from the menu bar.
+  - Remove /Applications/ClipIR.app and /usr/local/lib/clipir
+  - Remove ~/Library/LaunchAgents/com.clipir.worker.plist
+  - Your data lives in ~/Library/Application Support/clipir and ~/.clipir
+
+Questions: https://github.com/searchsim-org/ClipIR

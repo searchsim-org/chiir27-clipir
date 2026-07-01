@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>ClipIR</string>
+	<key>CFBundleExecutable</key>
+	<string>ClipIR</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.clipir.app</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>ClipIR</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.2.0</string>
+	<key>CFBundleVersion</key>
+	<string>33</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright 2026 ClipIR. Apache 2.0 License.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>ClipIR adds calendar events you approve, like a follow-up meeting it suggested.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>ClipIR adds calendar events you approve, like a follow-up meeting it suggested.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>ClipIR adds reminders you approve.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>ClipIR adds reminders you approve.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://www.clipir.com/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>/0p0TTgbLloxiQqGwRSm2rw7PCKE+E5y3EJZkKGzYi4=</string>
+</dict>
+</plist>

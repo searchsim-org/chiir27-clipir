@@ -1,0 +1,29 @@
+/target
+*.swp
+*.swo
+.DS_Store
+*.db
+*.db-wal
+*.db-shm
+artifacts/
+node_modules/
+extension/dist/
+__pycache__/
+*.pyc
+.venv/
+.build/
+docs/
+*.o
+*.d
+*.swiftmodule
+*.pcm
+/.docdex/
+/.docdex-state/
+.superpowers/
+
+# Xcode / SwiftPM per-user state
+*.xcuserstate
+**/xcuserdata/
+
+# Research drafts (not part of the product repo)
+/paper/

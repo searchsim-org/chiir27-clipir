@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# `clipir` — user-facing wrapper for the ClipIR CLI.
+#
+# Resolves and exec's whichever `clipir` binary is available
+# (dev build, release build, or installed) so users can type `clipir ...`.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+candidates=(
+  "$HERE/target/debug/clipir"
+  "$HERE/target/release/clipir"
+  "$HERE/target/universal-release/clipir"
+  "/usr/local/bin/clipir"
+)
+# Also consider one already on PATH.
+if command -v clipir >/dev/null 2>&1; then
+  candidates+=("$(command -v clipir)")
+fi
+
+for c in "${candidates[@]}"; do
+  if [ -n "${c:-}" ] && [ -x "$c" ]; then
+    exec "$c" "$@"
+  fi
+done
+
+echo "clipir: could not find the ClipIR binary." >&2
+echo "  Build it first:  cargo build -p clipir-cli" >&2
+exit 1
