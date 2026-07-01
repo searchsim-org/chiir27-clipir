@@ -180,13 +180,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     /// The ClipIR Dock/app icon (cached). Square .icns preferred, logo PNG fallback.
     private lazy var brandIcon: NSImage? = {
         let urls = [
-            Bundle.module.url(forResource: "AppIcon", withExtension: "icns"),
-            Bundle.module.url(forResource: "mascot", withExtension: "png"),
+            Bundle.clipirResources.url(forResource: "AppIcon", withExtension: "icns"),
+            Bundle.clipirResources.url(forResource: "mascot", withExtension: "png"),
         ].compactMap { $0 }
         for url in urls {
             if let img = NSImage(contentsOf: url) { return img }
         }
-        return Bundle.module.image(forResource: "mascot")
+        return Bundle.clipirResources.image(forResource: "mascot")
     }()
 
     /// Set the Dock icon and force the tile to redraw. macOS shows the generic

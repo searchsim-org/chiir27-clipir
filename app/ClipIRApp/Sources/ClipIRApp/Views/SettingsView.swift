@@ -495,7 +495,7 @@ struct SettingsView: View {
     }
 
     private var appVersion: String {
-        if let url = Bundle.module.url(forResource: "version", withExtension: "txt"),
+        if let url = Bundle.clipirResources.url(forResource: "version", withExtension: "txt"),
            let s = try? String(contentsOf: url).trimmingCharacters(in: .whitespacesAndNewlines),
            !s.isEmpty {
             return s
