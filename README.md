@@ -66,6 +66,14 @@ A local pipeline turns screen activity into recall, routines, and suggestions. E
 
 No cloud service is required.
 
+## Documentation
+
+Deeper docs for adopting, extending, or running studies with ClipIR:
+
+- [What ClipIR captures](docs/DATA.md) - the exact inventory of what is recorded, where it is stored, and what (nothing, by default) leaves your device.
+- [Privacy and ownership](docs/PRIVACY.md) - local-first design, redaction, deletion, and the data model for user studies.
+- [Extending ClipIR](docs/EXTENDING.md) - where the seams are: add a tool, swap the model backend, or wire in a new capture modality.
+
 ## Actions
 
 Approving a suggestion opens an editable form (title, time, people, body). When you confirm, ClipIR performs the action. There are two backends, selected in Settings under Actions.
