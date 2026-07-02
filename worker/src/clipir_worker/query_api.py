@@ -433,6 +433,10 @@ class QueryAPIHandler(http.server.BaseHTTPRequestHandler):
         try:
             if path == "/health":
                 self._handle_health()
+            elif path == "/inventory":
+                self._handle_inventory()
+            elif path == "/measures":
+                self._handle_measures()
             elif path == "/procedures":
                 self._handle_procedures_list()
             elif _PROCEDURE_SLUG_RE.match(path):
@@ -564,11 +568,36 @@ class QueryAPIHandler(http.server.BaseHTTPRequestHandler):
                 self._handle_feedback()
             elif path == "/chat":
                 self._handle_chat()
+            elif path == "/export":
+                self._handle_export()
             else:
                 self._send_error(404, f"Not found: {path}")
         except Exception:
             logger.exception("Internal error handling POST %s", path)
             self._send_error(500, "Internal server error")
+
+    def _handle_inventory(self) -> None:
+        """GET /inventory -> the data inventory: what is captured and where."""
+        from clipir_worker import study_data
+        self._send_json({"inventory": study_data.inventory()})
+
+    def _handle_measures(self) -> None:
+        """GET /measures -> best-effort study measures from the local store."""
+        from clipir_worker import study_data
+        self._send_json(study_data.measures())
+
+    def _handle_export(self) -> None:
+        """POST /export {"include": [...], "dest": "..."} -> write a study bundle zip."""
+        content_length = int(self.headers.get("Content-Length", 0))
+        raw = self.rfile.read(content_length) if content_length else b"{}"
+        try:
+            body = json.loads(raw or b"{}")
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            self._send_error(400, f"Invalid JSON: {exc}")
+            return
+        from clipir_worker import study_data
+        result = study_data.export_bundle(dest=body.get("dest"), include=body.get("include"))
+        self._send_json(result)
 
     def _handle_propose(self) -> None:
         """POST /actions/propose  {"context": "..."} -> approval-gated proposals."""
