@@ -16,6 +16,10 @@ struct MenuBarView: View {
     // Focus recording state
     @State private var isRecording = false
     @State private var focusSessionTitle: String = ""
+
+    /// A recording is active if this view started one, or one is live in the
+    /// shared session state (e.g. started from the chat).
+    private var recordingActive: Bool { isRecording || appState.focusSessionActive }
     @State private var focusSessionId: UUID?
     @State private var recordingStartTime: Date?
     @State private var showTitlePrompt = false
@@ -457,21 +461,27 @@ struct MenuBarView: View {
                 .help("Setup needed")
             }
 
-            // Focal primary action — circular play/stop (screenshot-inspired)
-            Button(action: { if isRecording { stopFocusSession() } else { showTitlePrompt = true } }) {
+            // Focal primary action — circular play/stop (screenshot-inspired).
+            // Reflects a recording started anywhere (menu bar or chat), read from
+            // the shared focus-session state.
+            Button(action: {
+                if isRecording { stopFocusSession() }               // this view's session
+                else if appState.focusSessionActive { _ = ActionExecutor.stopRecording() }  // chat-started
+                else { showTitlePrompt = true }
+            }) {
                 ZStack {
                     Circle()
-                        .fill(isRecording ? Color.red : roseGold)
+                        .fill(recordingActive ? Color.red : roseGold)
                         .frame(width: 38, height: 38)
-                        .shadow(color: roseGold.opacity(isRecording ? 0 : 0.55), radius: 8, y: 2)
-                    Image(systemName: isRecording ? "stop.fill" : "play.fill")
+                        .shadow(color: roseGold.opacity(recordingActive ? 0 : 0.55), radius: 8, y: 2)
+                    Image(systemName: recordingActive ? "stop.fill" : "play.fill")
                         .font(BrandFont.text(14, .bold))
                         .foregroundColor(.white)
-                        .offset(x: isRecording ? 0 : 1)
+                        .offset(x: recordingActive ? 0 : 1)
                 }
             }
             .buttonStyle(.plain)
-            .help(isRecording ? "Stop recording" : "Record a focus session")
+            .help(recordingActive ? "Stop recording" : "Record a focus session")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 16)

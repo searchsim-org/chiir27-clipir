@@ -193,7 +193,8 @@ final class SOPIndexManager: ObservableObject {
             .appendingPathComponent("Library/Application Support/clipir/sops-index.json")
     }
 
-    func startPolling(interval: TimeInterval = 5.0) {
+    func startPolling(interval: TimeInterval = 15.0) {
+        // The index changes rarely, so poll gently (only while Routines is open).
         // Invalidate any existing timer to prevent stacking
         timer?.invalidate()
         timer = nil

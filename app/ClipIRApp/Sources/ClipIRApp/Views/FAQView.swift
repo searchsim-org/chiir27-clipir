@@ -100,6 +100,14 @@ struct FAQView: View {
                 FAQItem(id: "empty", question: "Why is everything empty at first?",
                     answer: "ClipIR has to watch and make sense of a bit of your activity before recall, the digest, and workflows have anything to show. It reads your captured screens with a local model in the background, so give it a little time after you start Watching."),
             ]),
+            FAQSection(id: "ask", title: "What you can ask", icon: "text.bubble", items: [
+                FAQItem(id: "how", question: "How do I tell it to do something?",
+                    answer: "Type a plain request in the Home chat. ClipIR runs it on your Mac and tells you what happened. If it can't do something, it says so rather than pretending."),
+                FAQItem(id: "commands", question: "What can it do?",
+                    answer: "Open apps, files, and links; find files by type, size, name, date, or folder (\"find PDFs over 10 MB modified this week\"); reveal a file in Finder; search the web; take a screenshot; lock or sleep the screen; quit an app; set the volume; control music; toggle dark mode; make a note or folder; copy or read the clipboard; empty the Trash (with a confirmation); set a timer; and start or stop a recording."),
+                FAQItem(id: "actions", question: "Will it act without asking?",
+                    answer: "No. Calendar events, reminders, and emails are shown for you to review and confirm first, and irreversible things like emptying the Trash ask before they run. Some actions ask macOS for permission (Automation) the first time."),
+            ]),
             FAQSection(id: "model", title: "The AI model", icon: "cpu", items: [
                 FAQItem(id: "which", question: "What model does it use?",
                     answer: "By default a small model that runs on your Mac through Ollama (gemma4). You can switch to a cloud provider (OpenAI, Anthropic, or Google) in Settings, AI Model, if you would rather use a hosted model."),

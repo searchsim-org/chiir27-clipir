@@ -3228,6 +3228,7 @@ def _process_search_trigger(
 
 
 _last_recall_prebake: float = 0.0
+_last_prebake_marker: object = None
 
 
 def _prebake_recall(
@@ -3237,16 +3238,24 @@ def _prebake_recall(
     ollama_host: str,
     db_path: str,
     interval: float = 240.0,
+    activity_marker: object = None,
 ) -> None:
     """During quiet periods, precompute the recall synthesis and cache it to
     recall-cache.json, so the app shows "Pick up where you left off" instantly
     instead of triggering an on-demand model call. Throttled to once per
-    `interval` seconds to keep the model mostly unloaded between bakes.
+    `interval` seconds.
+
+    Resource guard: if ``activity_marker`` (e.g. the count of processed events)
+    hasn't changed since the last successful bake, skip entirely. The recall
+    would be identical, so there is no reason to reload the ~11GB model and burn
+    power while the machine is idle.
     """
-    global _last_recall_prebake
+    global _last_recall_prebake, _last_prebake_marker
     now = time.time()
     if (now - _last_recall_prebake) < interval:
         return
+    if activity_marker is not None and activity_marker == _last_prebake_marker:
+        return  # nothing new since the last bake — don't wake the model
     _last_recall_prebake = now
     try:
         from pathlib import Path as _Path
@@ -3262,6 +3271,7 @@ def _prebake_recall(
         tmp = cache.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(result.to_dict()))
         tmp.replace(cache)
+        _last_prebake_marker = activity_marker
         logger.debug("Pre-baked recall cache")
     except Exception:
         logger.debug("recall prebake failed", exc_info=True)
@@ -5214,7 +5224,10 @@ def main(argv: list[str] | None = None) -> None:
                 )
 
         current_interval = args.poll_interval
-        max_interval = max(60.0, args.poll_interval * 16)
+        # Back off further when idle. Idle cycles are cheap now (the recall
+        # pre-bake is gated on new activity), so a quiet machine can poll every
+        # ~2 min instead of every ~1 min, cutting wakeups and power draw.
+        max_interval = max(120.0, args.poll_interval * 30)
         consecutive_errors = 0
 
         # Force-write sops-index.json at startup so the SwiftUI app
@@ -5375,6 +5388,7 @@ def main(argv: list[str] | None = None) -> None:
                     ollama_host=(v2_cfg.get("ollama_host", "http://localhost:11434")
                                  if v2_cfg else "http://localhost:11434"),
                     db_path=args.db_path,
+                    activity_marker=total_events_processed,
                 )
 
                 # Learn from the user's action decisions during quiet periods.

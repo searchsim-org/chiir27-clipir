@@ -184,6 +184,10 @@ final class ChatModel: ObservableObject {
         if let data = try? JSONSerialization.data(withJSONObject: action),
            let proposal = try? JSONDecoder().decode(Proposal.self, from: data) {
             pendingAction = proposal
+        } else {
+            // An action we don't recognize — be honest instead of doing nothing.
+            messages.append(Message(role: "assistant",
+                text: "I picked up an action I don't know how to run yet."))
         }
     }
 
