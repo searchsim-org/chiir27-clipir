@@ -325,15 +325,43 @@ struct MainWindowView: View {
     }
 
     private var chatGreeting: some View {
-        HStack(alignment: .top, spacing: 10) {
-            assistantAvatar
-            Text("I've been watching your work. Ask where you left off, or tell me what to do next — draft an email, set a reminder, or summarize what I saw.")
-                .font(BrandFont.text(14)).foregroundColor(.primary.opacity(0.9))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(13)
-                .background(RoundedRectangle(cornerRadius: 16).fill(cardFill))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(cardStroke, lineWidth: 1))
-            Spacer(minLength: 40)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                assistantAvatar
+                Text("I've been watching your work. Ask where you left off, or tell me to do something: open apps and files, search your files, draft an email or calendar invite, take a screenshot, set a timer, control music, and more.")
+                    .font(BrandFont.text(14)).foregroundColor(.primary.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(13)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(cardFill))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(cardStroke, lineWidth: 1))
+                Spacer(minLength: 40)
+            }
+            exampleChips
+        }
+    }
+
+    private let exampleCommands = [
+        "Where did I leave off?",
+        "Find PDF files over 10 MB",
+        "Take a screenshot",
+        "Set a timer for 10 minutes",
+        "Open Safari",
+        "What's on my clipboard?",
+    ]
+
+    private var exampleChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(exampleCommands, id: \.self) { ex in
+                    Button(action: { if !chat.sending { chat.send(ex) } }) {
+                        Text(ex).font(BrandFont.text(12, .medium)).foregroundColor(roseGold)
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(Capsule().fill(roseGold.opacity(0.12)))
+                            .overlay(Capsule().stroke(roseGold.opacity(0.25), lineWidth: 1))
+                    }.buttonStyle(.plain)
+                }
+            }
+            .padding(.leading, 38)
         }
     }
 
