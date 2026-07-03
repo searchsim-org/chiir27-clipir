@@ -135,6 +135,29 @@ final class ChatModel: ObservableObject {
             messages.append(Message(role: "assistant",
                 text: ActionExecutor.revealNamed(action["target"] as? String ?? "").message)); return
         }
+        if kind == "clipboard" {
+            let op = action["op"] as? String ?? "read"
+            let outcome = op == "copy"
+                ? ActionExecutor.copyToClipboard(action["text"] as? String ?? "")
+                : ActionExecutor.readClipboard()
+            messages.append(Message(role: "assistant", text: outcome.message)); return
+        }
+        if kind == "empty_trash" {
+            messages.append(Message(role: "assistant", text: ActionExecutor.emptyTrash().message)); return
+        }
+        if kind == "timer" {
+            let outcome = ActionExecutor.setTimer(
+                seconds: (action["seconds"] as? NSNumber)?.intValue ?? 0,
+                label: action["label"] as? String ?? "")
+            messages.append(Message(role: "assistant", text: outcome.message)); return
+        }
+        if kind == "recording" {
+            let op = action["op"] as? String ?? "start"
+            let outcome = op == "stop"
+                ? ActionExecutor.stopRecording()
+                : ActionExecutor.startRecording(title: action["title"] as? String ?? "")
+            messages.append(Message(role: "assistant", text: outcome.message)); return
+        }
         if kind == "search" {
             let desc = action["describe"] as? String ?? "files"
             let hits = ActionExecutor.searchFiles(

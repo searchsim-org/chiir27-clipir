@@ -379,6 +379,56 @@ def _detect_reveal(message: str):
     return {"kind": "reveal_named", "target": t} if t and t.lower() not in _VAGUE else None
 
 
+def _detect_clipboard(message: str):
+    m = (message or "").strip()
+    if re.search(r"\b(?:what(?:'s|s| is)?\s+(?:on|in)\s+(?:my\s+)?clipboard|read\s+(?:my\s+)?clipboard|"
+                 r"show\s+(?:me\s+)?(?:my\s+)?clipboard|what did i (?:just )?copy)\b", m, re.I):
+        return {"kind": "clipboard", "op": "read"}
+    cm = re.search(r"\bcopy\b\s+(?:to\s+(?:the\s+)?clipboard[:,]?\s*)?(?P<t>.+?)"
+                   r"(?:\s+to\s+(?:the\s+)?clipboard)?[.?!]*$", m, re.I)
+    if cm:
+        t = cm.group("t").strip().strip("\"'“”")
+        if t and t.lower() not in _VAGUE:
+            return {"kind": "clipboard", "op": "copy", "text": t}
+    return None
+
+
+def _detect_empty_trash(message: str):
+    if re.search(r"\bempty\s+(?:the\s+|my\s+)?trash\b|\btake out the trash\b", message or "", re.I):
+        return {"kind": "empty_trash"}
+    return None
+
+
+def _detect_timer(message: str):
+    m = message or ""
+    if not re.search(r"\btimer\b|\bset\s+(?:a\s+)?alarm\b", m, re.I):
+        return None
+    num = re.search(r"(\d+)\s*(hour|hr|minute|min|second|sec)s?", m, re.I)
+    if num:
+        n, unit = int(num.group(1)), num.group(2).lower()
+    else:
+        one = re.search(r"\b(?:a|an|one)\s+(hour|minute|second)\b", m, re.I)
+        if not one:
+            return None
+        n, unit = 1, one.group(1).lower()
+    secs = n * (3600 if unit[0] == "h" else 60 if unit[0] == "m" else 1)
+    word = "hour" if unit[0] == "h" else "minute" if unit[0] == "m" else "second"
+    return {"kind": "timer", "seconds": secs, "label": f"{n} {word}{'s' if n != 1 else ''}"}
+
+
+def _detect_recording(message: str):
+    m = message or ""
+    if re.search(r"\b(?:stop|end|finish|pause)\s+(?:the\s+)?(?:focus\s+)?recording\b|\bstop recording\b", m, re.I):
+        return {"kind": "recording", "op": "stop"}
+    rm = re.search(r"\b(?:start|begin)\s+(?:a\s+)?(?:new\s+)?(?:focus\s+)?recording\b"
+                   r"(?:\s+(?:of|for|called|titled|named)\s+(?P<t>.+))?", m, re.I)
+    if rm:
+        return {"kind": "recording", "op": "start", "title": (rm.groupdict().get("t") or "").strip().strip("\"'“”")}
+    if re.search(r"\brecord\s+(?:my|this)\s+(?:session|workflow|task|screen)\b", m, re.I):
+        return {"kind": "recording", "op": "start", "title": ""}
+    return None
+
+
 def _human_size(n: float) -> str:
     size = float(n)
     for unit in ("B", "KB", "MB", "GB"):
@@ -808,7 +858,9 @@ class QueryAPIHandler(http.server.BaseHTTPRequestHandler):
             self._send_json({"reply": "", "action": {"kind": "quit_app", "target": quit_target}})
             return
         for detector in (_detect_volume, _detect_media, _detect_appearance,
-                         _detect_new_note, _detect_new_folder, _detect_reveal):
+                         _detect_new_note, _detect_new_folder, _detect_reveal,
+                         _detect_clipboard, _detect_empty_trash, _detect_timer,
+                         _detect_recording):
             action = detector(message)
             if action:
                 self._send_json({"reply": "", "action": action})

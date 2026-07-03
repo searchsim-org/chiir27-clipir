@@ -388,6 +388,95 @@ enum ActionExecutor {
         osa(script) ? .success(ok) : .failure(fail)
     }
 
+    // MARK: Clipboard, Trash, timer, recording
+
+    static func copyToClipboard(_ text: String) -> Outcome {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        return pb.setString(text, forType: .string)
+            ? .success("Copied to the clipboard.")
+            : .failure("Couldn't copy to the clipboard.")
+    }
+
+    static func readClipboard() -> Outcome {
+        guard let s = NSPasteboard.general.string(forType: .string), !s.isEmpty else {
+            return .success("Your clipboard is empty, or doesn't hold text.")
+        }
+        let shown = s.count > 600 ? String(s.prefix(600)) + "…" : s
+        return .success("Your clipboard has:\n\(shown)")
+    }
+
+    /// Empty the Trash, behind a confirmation dialog (this is irreversible).
+    static func emptyTrash() -> Outcome {
+        let alert = NSAlert()
+        alert.messageText = "Empty the Trash?"
+        alert.informativeText = "This permanently deletes the items in your Trash."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Empty Trash")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else {
+            return .success("Left the Trash as it is.")
+        }
+        return runOsa("tell application \"Finder\" to empty trash",
+                      ok: "Emptied the Trash.",
+                      fail: "Couldn't empty the Trash — ClipIR may need Automation permission for Finder.")
+    }
+
+    /// Start a timer that chimes when it finishes. The fire closure is owned by
+    /// the dispatch queue, so it runs even if the chat view goes away.
+    static func setTimer(seconds: Int, label: String) -> Outcome {
+        guard seconds > 0 else { return .failure("That timer duration didn't make sense.") }
+        let secs = min(seconds, 24 * 3600)
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(secs)) {
+            NSSound(named: "Glass")?.play()
+            NSApp.requestUserAttention(.criticalRequest)
+        }
+        return .success("Timer set for \(label.isEmpty ? "\(secs) seconds" : label). I'll chime when it's done.")
+    }
+
+    // MARK: ClipIR recording (reuses the app's focus-session mechanism)
+
+    private static var focusSignalURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/clipir/focus-session.json")
+    }
+
+    static func startRecording(title: String) -> Outcome {
+        let t = title.isEmpty ? "Focus session" : title
+        writeFocusSignal(["session_id": UUID().uuidString, "title": t,
+                          "started_at": ISO8601DateFormatter().string(from: Date()),
+                          "status": "recording"])
+        DispatchQueue.global(qos: .userInitiated).async {
+            ServiceController.startDaemon()
+            Thread.sleep(forTimeInterval: 0.5)
+            Task { @MainActor in _ = await CaptureAgentClient().resumeCapture() }
+        }
+        return .success("Started recording “\(t)”. Say “stop recording” when you're done.")
+    }
+
+    static func stopRecording() -> Outcome {
+        var sig = readFocusSignal() ?? [
+            "session_id": UUID().uuidString, "title": "Focus session",
+            "started_at": ISO8601DateFormatter().string(from: Date()),
+        ]
+        sig["status"] = "stopped"
+        writeFocusSignal(sig)
+        return .success("Stopped the recording. ClipIR will turn it into a routine.")
+    }
+
+    private static func writeFocusSignal(_ sig: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: sig, options: .prettyPrinted) else { return }
+        try? FileManager.default.createDirectory(
+            at: focusSignalURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: focusSignalURL, options: .atomic)
+    }
+
+    private static func readFocusSignal() -> [String: Any]? {
+        guard let data = try? Data(contentsOf: focusSignalURL) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+
     /// Reveal a set of files in Finder (opens a Finder window with them selected).
     static func reveal(_ paths: [String]) -> Outcome {
         let urls = paths.compactMap { p -> URL? in
