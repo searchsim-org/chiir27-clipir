@@ -294,6 +294,91 @@ def _detect_quit_app(message: str):
     return t if t and t.lower() not in _VAGUE else None
 
 
+def _scope_path(word):
+    from pathlib import Path
+    if word and word.lower() in _HOME_SCOPES:
+        return str(Path.home() / _HOME_SCOPES[word.lower()])
+    return None
+
+
+_VOLUME_SET_RE = re.compile(r"\bvolume\b[^0-9]*(\d{1,3})\s*%?|\bset\s+(?:the\s+)?volume\s+to\s+(\d{1,3})", re.I)
+
+
+def _detect_volume(message: str):
+    m = message or ""
+    if re.search(r"\bunmute\b|\bturn\s+(?:the\s+)?(?:sound|volume)\s+back\s+on\b", m, re.I):
+        return {"kind": "volume", "op": "unmute"}
+    if re.search(r"\bmute\b|\bsilence\b", m, re.I):
+        return {"kind": "volume", "op": "mute"}
+    sm = _VOLUME_SET_RE.search(m)
+    if sm:
+        val = int(sm.group(1) or sm.group(2))
+        return {"kind": "volume", "op": "set", "value": max(0, min(100, val))}
+    if re.search(r"\b(volume up|turn (?:it|the volume|the sound) up|louder|crank it)\b", m, re.I):
+        return {"kind": "volume", "op": "up"}
+    if re.search(r"\b(volume down|turn (?:it|the volume|the sound) down|quieter|lower the volume)\b", m, re.I):
+        return {"kind": "volume", "op": "down"}
+    return None
+
+
+def _detect_media(message: str):
+    m = (message or "").lower()
+    if re.search(r"\b(next|skip)\b.*\b(song|track)\b|\bnext (song|track)\b|\bskip (?:this |the )?(?:song|track)\b", m):
+        return {"kind": "media", "op": "next"}
+    if re.search(r"\b(previous|last|go back a)\b.*\b(song|track)\b|\bprevious (song|track)\b", m):
+        return {"kind": "media", "op": "previous"}
+    if re.search(r"\bpause\b(?:\s+(?:the\s+)?(?:music|song|playback))?\b", m):
+        return {"kind": "media", "op": "playpause"}
+    if re.search(r"\b(?:play|resume)\s+(?:some\s+)?(?:music|the (?:song|track|music|playback))\b", m) \
+       or re.match(r"^\s*(?:play|resume)\s+music\b", m):
+        return {"kind": "media", "op": "playpause"}
+    return None
+
+
+def _detect_appearance(message: str):
+    m = (message or "").lower()
+    if not re.search(r"\b(dark|light)\s+(mode|theme)\b", m):
+        return None
+    if "light" in m:
+        return {"kind": "appearance", "mode": "light"}
+    if re.search(r"\b(turn off|disable|exit|leave|get out of)\b", m):
+        return {"kind": "appearance", "mode": "light"}
+    if re.search(r"\b(toggle|switch|flip)\b", m):
+        return {"kind": "appearance", "mode": "toggle"}
+    return {"kind": "appearance", "mode": "dark"}
+
+
+def _detect_new_note(message: str):
+    m = re.search(r"\b(?:make|take|create|write|jot down|add|start)\s+(?:me\s+)?(?:a\s+)?(?:new\s+|quick\s+)?"
+                  r"note\b\s*(?:that|saying|about|:|-|to)?\s*(?P<t>.*)$", message or "", re.I)
+    if not m:
+        m = re.match(r"^\s*note\s+(?:that|to)\s+(?P<t>.+)$", message or "", re.I)
+    if m:
+        text = m.group("t").strip().strip("\"'“”").strip()
+        if len(text) >= 2:
+            return {"kind": "new_note", "text": text}
+    return None
+
+
+def _detect_new_folder(message: str):
+    m = re.search(r"\b(?:make|create|new|add)\s+(?:me\s+)?(?:a\s+)?(?:new\s+)?folder\b"
+                  r"(?:\s+(?:named|called)\s+[\"'“]?(?P<n>[\w .+-]{1,50}?)[\"'”]?)?"
+                  r"(?:\s+(?:in|inside|on)\s+(?:my\s+|the\s+)?(?P<s>documents|downloads|desktop|pictures|movies|music))?\s*[.?!]*$",
+                  message or "", re.I)
+    if not m:
+        return None
+    return {"kind": "new_folder", "name": (m.group("n") or "New Folder").strip(),
+            "scope": _scope_path(m.group("s"))}
+
+
+def _detect_reveal(message: str):
+    m = re.search(r"\b(?:reveal|show|find)\s+(?P<t>.+?)\s+in\s+(?:the\s+)?finder\b", message or "", re.I)
+    if not m:
+        return None
+    t = re.sub(r"^(the|my|a)\s+", "", m.group("t").strip().strip("\"'“”"), flags=re.I).strip()
+    return {"kind": "reveal_named", "target": t} if t and t.lower() not in _VAGUE else None
+
+
 def _human_size(n: float) -> str:
     size = float(n)
     for unit in ("B", "KB", "MB", "GB"):
@@ -722,6 +807,12 @@ class QueryAPIHandler(http.server.BaseHTTPRequestHandler):
         if quit_target:
             self._send_json({"reply": "", "action": {"kind": "quit_app", "target": quit_target}})
             return
+        for detector in (_detect_volume, _detect_media, _detect_appearance,
+                         _detect_new_note, _detect_new_folder, _detect_reveal):
+            action = detector(message)
+            if action:
+                self._send_json({"reply": "", "action": action})
+                return
 
         # 1) "open X" -> native open. Reply is left empty: the app reports the
         # real outcome ("Opened X." or "I couldn't find X.") as the one bubble,

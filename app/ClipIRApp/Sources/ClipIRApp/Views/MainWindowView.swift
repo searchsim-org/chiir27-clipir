@@ -30,7 +30,7 @@ struct MainWindowView: View {
 
     /// Sidebar destinations.
     enum Section: String, CaseIterable, Identifiable {
-        case home, workflows, digest, review, settings, help
+        case home, workflows, digest, review, data, settings, help
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -38,6 +38,7 @@ struct MainWindowView: View {
             case .workflows: return "Routines"
             case .digest: return "Recap"
             case .review: return "Drafts"
+            case .data: return "Your Data"
             case .settings: return "Settings"
             case .help: return "Help"
             }
@@ -48,6 +49,7 @@ struct MainWindowView: View {
             case .workflows: return "list.bullet.rectangle"
             case .digest: return "newspaper"
             case .review: return "tray.full"
+            case .data: return "externaldrive"
             case .settings: return "gearshape"
             case .help: return "questionmark.circle"
             }
@@ -173,6 +175,7 @@ struct MainWindowView: View {
         case .workflows: WorkflowInboxView()
         case .digest: DailyDigestView()
         case .review: MicroReviewView()
+        case .data: YourDataView()
         case .settings: SettingsView()
         case .help: FAQView()
         }

@@ -315,6 +315,79 @@ enum ActionExecutor {
             : .failure("Couldn't quit \(name) — it may not be running, or ClipIR needs Automation permission for it.")
     }
 
+    // MARK: System + media + notes + folders
+
+    static func setVolume(op: String, value: Int?) -> Outcome {
+        let cur = "output volume of (get volume settings)"
+        switch op {
+        case "mute":   return runOsa("set volume with output muted", ok: "Muted.", fail: "Couldn't mute.")
+        case "unmute": return runOsa("set volume without output muted", ok: "Unmuted.", fail: "Couldn't unmute.")
+        case "up":     return runOsa("set volume output volume ((\(cur)) + 12)", ok: "Turned the volume up.", fail: "Couldn't change the volume.")
+        case "down":   return runOsa("set volume output volume ((\(cur)) - 12)", ok: "Turned the volume down.", fail: "Couldn't change the volume.")
+        default:       let v = value ?? 50
+                       return runOsa("set volume output volume \(v)", ok: "Set the volume to \(v)%.", fail: "Couldn't change the volume.")
+        }
+    }
+
+    /// Play/pause, next, previous — tries Music, then Spotify.
+    static func mediaControl(_ op: String) -> Outcome {
+        let cmd = op == "next" ? "next track" : op == "previous" ? "previous track" : "playpause"
+        for app in ["Music", "Spotify"] where osa("tell application \"\(app)\" to \(cmd)") {
+            let verb = op == "next" ? "Skipped ahead" : op == "previous" ? "Went back a track" : "Toggled playback"
+            return .success("\(verb) in \(app).")
+        }
+        return .failure("Couldn't control playback — open Music or Spotify (ClipIR may need Automation permission).")
+    }
+
+    static func setAppearance(_ mode: String) -> Outcome {
+        let value = mode == "dark" ? "true" : mode == "light" ? "false" : "not dark mode"
+        let ok = mode == "toggle" ? "Toggled dark mode." : mode == "dark" ? "Switched to dark mode." : "Switched to light mode."
+        return runOsa("tell application \"System Events\" to tell appearance preferences to set dark mode to \(value)",
+                      ok: ok, fail: "Couldn't change the appearance — ClipIR may need Automation permission for System Events.")
+    }
+
+    static func newNote(_ text: String) -> Outcome {
+        let esc = text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        return runOsa("tell application \"Notes\" to make new note with properties {body:\"\(esc)\"}",
+                      ok: "Added a note in Notes.", fail: "Couldn't create the note — ClipIR may need Automation permission for Notes.")
+    }
+
+    static func newFolder(name: String, scope: String?) -> Outcome {
+        let base = scope.map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")
+        let dir = base.appendingPathComponent(name)
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            NSWorkspace.shared.activateFileViewerSelecting([dir])
+            return .success("Created the folder “\(name)” in \(base.lastPathComponent).")
+        } catch {
+            return .failure("Couldn't create the folder: \(error.localizedDescription)")
+        }
+    }
+
+    static func revealNamed(_ name: String) -> Outcome {
+        let hits = searchFiles(ext: nil, category: nil, minBytes: nil, maxBytes: nil,
+                               scope: nil, name: name, limit: 5)
+        guard let first = hits.first else { return .failure("I couldn't find “\(name)” to reveal.") }
+        NSWorkspace.shared.activateFileViewerSelecting([first.url])
+        return .success("Showing “\(first.url.lastPathComponent)” in Finder.")
+    }
+
+    @discardableResult
+    private static func osa(_ script: String) -> Bool {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        p.arguments = ["-e", script]
+        p.standardOutput = Pipe(); p.standardError = Pipe()
+        do { try p.run() } catch { return false }
+        p.waitUntilExit()
+        return p.terminationStatus == 0
+    }
+
+    private static func runOsa(_ script: String, ok: String, fail: String) -> Outcome {
+        osa(script) ? .success(ok) : .failure(fail)
+    }
+
     /// Reveal a set of files in Finder (opens a Finder window with them selected).
     static func reveal(_ paths: [String]) -> Outcome {
         let urls = paths.compactMap { p -> URL? in

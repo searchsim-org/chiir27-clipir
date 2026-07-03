@@ -109,6 +109,32 @@ final class ChatModel: ObservableObject {
             messages.append(Message(role: "assistant", text: outcome.message))
             return
         }
+        if kind == "volume" {
+            let outcome = ActionExecutor.setVolume(op: action["op"] as? String ?? "set",
+                                                   value: (action["value"] as? NSNumber)?.intValue)
+            messages.append(Message(role: "assistant", text: outcome.message)); return
+        }
+        if kind == "media" {
+            messages.append(Message(role: "assistant",
+                text: ActionExecutor.mediaControl(action["op"] as? String ?? "playpause").message)); return
+        }
+        if kind == "appearance" {
+            messages.append(Message(role: "assistant",
+                text: ActionExecutor.setAppearance(action["mode"] as? String ?? "toggle").message)); return
+        }
+        if kind == "new_note" {
+            messages.append(Message(role: "assistant",
+                text: ActionExecutor.newNote(action["text"] as? String ?? "").message)); return
+        }
+        if kind == "new_folder" {
+            let outcome = ActionExecutor.newFolder(name: action["name"] as? String ?? "New Folder",
+                                                   scope: action["scope"] as? String)
+            messages.append(Message(role: "assistant", text: outcome.message)); return
+        }
+        if kind == "reveal_named" {
+            messages.append(Message(role: "assistant",
+                text: ActionExecutor.revealNamed(action["target"] as? String ?? "").message)); return
+        }
         if kind == "search" {
             let desc = action["describe"] as? String ?? "files"
             let hits = ActionExecutor.searchFiles(
