@@ -1,9 +1,21 @@
 # Extending ClipIR
 
-ClipIR is meant to be adapted. This page is the map of "where the bodies are
-buried" — the seams you'd touch to add a capability, swap a model, or wire in a
-new modality. Symbols are given as names you can `grep` for, so they stay valid
-as the code moves.
+ClipIR is meant to be adapted. This page is the map of the seams you would touch
+to add a capability, swap a model, wire in a new modality, or change what a study
+records. Symbols are given as names you can `grep` for, so they stay valid as the
+code moves.
+
+## Four extension points
+
+A study usually changes one of four things. Each is a documented seam, not a
+rewrite:
+
+| Extension point | Where it lives | Recipe |
+|---|---|---|
+| **Capture source** | `crates/daemon`, `extension/`; events land in `events.db` | [Recipe 3](#recipe-3--add-an-input-modality-audio--whisper-planned-hook) |
+| **Model backend** | `[vlm]` in `config.toml`; `worker/.../vlm_worker.py`, `backends/` | [Recipe 2](#recipe-2--swap-the-model-backend) |
+| **Action set** | `worker/.../query_api.py` (detect) + `app/.../ActionExecutor.swift` (execute) | [Recipe 1](#recipe-1--add-a-toolaction-the-most-common-extension) |
+| **Export / measures** | `worker/.../study_data.py`; routes `/measures`, `/export`; app `StudyDataModel.swift` | [Recipe 5](#recipe-5--add-a-study-measure-or-export-field) |
 
 ## Repository map
 
@@ -36,7 +48,7 @@ Add a route by extending the request dispatch (grep for the existing `path == "/
 ## Recipe 1 — Add a tool/action *(the most common extension)*
 
 ClipIR's actions follow one pattern: **detect intent in the worker, execute
-natively in the app.** The shipped tools (open a file/app, search files, web
+natively in the app.** The built-in tools (open a file/app, search files, web
 search, quit an app, draft email, calendar, reminder) all use it.
 
 1. **Detect** — add a `_detect_<name>_command(...)` in the worker query API next
@@ -61,7 +73,7 @@ Annotation and reasoning go through a configurable model. In `config.toml`:
 
 ```toml
 [vlm]
-annotation_model = "gemma4:e4b-it-q8_0"   # local, via Ollama (default)
+annotation_model = "gemma4:e4b-it-q8_0"   # local via Ollama; onboarding picks the tier by RAM
 # base_url = "http://localhost:8080/v1"   # OpenAI-compatible: llama.cpp, LM Studio, vLLM
 # mode = "remote"; provider = "openai"     # or a cloud API (keys live in Keychain)
 ```
@@ -80,12 +92,32 @@ event shape into `events.db`. The capture-source protocol + a no-op stub is
 
 ## Recipe 4 — Add a reactive interaction (e.g. collaborative writing) *(planned hook)*
 
-The shipped assistant is turn-based (you ask, it acts). A *reactive* mode —
+The built-in assistant is turn-based (you ask, it acts). A *reactive* mode —
 "draft the related-work while I write the methodology," live critique — hooks
 into the context feed (`Models/ContextFeed.swift` + the worker
 `context_engine.py`) as a new proposal *kind* that fires on the live activity
 stream rather than on a chat turn. The proposer plumbing exists; the reactive
 trigger is **[planned]**.
+
+## Recipe 5 — Add a study measure or export field
+
+The **export** seam is the study point: what a participant can review and hand to
+a researcher, as derived measures rather than raw screens. Because capture already
+records the whole loop, a new dependent measure is a query over existing events,
+not new instrumentation.
+
+1. **Measure** — add a field to `measures()` in
+   `worker/src/clipir_worker/study_data.py` (next to the existing resumption,
+   acceptance, and per-stage-timing measures). It reads the local `events.db` and
+   the knowledge store; `inventory()` lists what categories exist.
+2. **Serve** — it is returned by `GET /measures` (`_handle_measures`) and included
+   in the bundle written by `POST /export` (`_handle_export` → `export_bundle`).
+3. **Review** — the participant inspects and redacts the inventory in the app's
+   Your Data view (`app/.../Models/StudyDataModel.swift`) before anything is
+   exported. Nothing leaves the device without this step.
+
+A study's dependent variable therefore lands as one function over recorded events,
+and the participant-controlled review-and-export gate is reused unchanged.
 
 ## Dev quickstart
 

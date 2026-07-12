@@ -1,17 +1,18 @@
-"""SOP Inducer — mine repeated subgraphs from episodes to produce SOP templates.
+"""SOP Inducer — mine repeated subsequences from episodes to produce SOP templates.
 
-.. deprecated:: 0.2.0
-    This module is part of the v1 pipeline (PrefixSpan-based pattern mining).
-    It is superseded by ``sop_generator.py`` in the v2 VLM-based pipeline,
-    which generates semantic SOPs directly from VLM annotations and frame
-    diffs rather than mining exact sequential patterns.
+This is the sequential-pattern-mining inducer that runs over multi-episode
+history in the passive pipeline. Each cycle, ``main.py`` (Step F) calls
+``induce()`` on up to 14 days of stored episode steps to discover skills that
+recur *across sessions*, which is what PrefixSpan is for.
 
-    The v1 pipeline remains functional for backward compatibility but will
-    not receive new features.
+It is complementary to ``sop_generator.py``: the generator writes a semantic SOP
+from the VLM's annotations of a *single* focus session or enriched passive
+segment, while this module finds the frequent step subsequences that repeat over
+*many* episodes. Both are active; neither supersedes the other.
 
-Implements section 10.1 of the ClipIR spec.  Uses PrefixSpan to discover
-frequent sequential patterns across episodes, then abstracts variable slots
-where values differ across instances.
+Implements section 10.1 of the ClipIR spec. Uses PrefixSpan (Pei et al., 2001) to
+discover frequent sequential patterns across episodes, then abstracts variable
+slots where values differ across instances.
 
 The inducer takes lists of semantic step dicts (from ``SemanticStep.to_sop_step()``)
 grouped by episode and produces SOP template dicts ready for formatting.

@@ -45,4 +45,4 @@ Uninstall
   - Remove ~/Library/LaunchAgents/com.clipir.worker.plist
   - Your data lives in ~/Library/Application Support/clipir and ~/.clipir
 
-Questions: https://github.com/searchsim-org/ClipIR
+Questions: https://github.com/anonymous-org/ClipIR

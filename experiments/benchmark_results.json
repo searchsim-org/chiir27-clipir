@@ -1,0 +1,40 @@
+{
+  "seed": 20260628,
+  "n_total": 345,
+  "n_dev": 103,
+  "n_test": 242,
+  "class_balance": {
+    "positives_per_test": 118,
+    "negatives_test": 124
+  },
+  "embedding_threshold": 0.56,
+  "systems": {
+    "keyword": {
+      "precision": 1.0,
+      "recall": 0.932,
+      "f1": 0.965,
+      "kind_acc": 0.907,
+      "tp": 110,
+      "fp": 0,
+      "fn": 8
+    },
+    "embed-knn (nomic-embed-text)": {
+      "precision": 0.935,
+      "recall": 0.975,
+      "f1": 0.954,
+      "kind_acc": 0.89,
+      "tp": 115,
+      "fp": 8,
+      "fn": 3
+    },
+    "clipir (rule-based proposer)": {
+      "precision": 1.0,
+      "recall": 0.449,
+      "f1": 0.62,
+      "kind_acc": 0.424,
+      "tp": 53,
+      "fp": 0,
+      "fn": 65
+    }
+  }
+}

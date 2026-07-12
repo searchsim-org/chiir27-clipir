@@ -101,7 +101,7 @@ final class ChatModel: ObservableObject {
             return
         }
         if kind == "lock" {
-            messages.append(Message(role: "assistant", text: ActionExecutor.sleepDisplay().message))
+            messages.append(Message(role: "assistant", text: ActionExecutor.lockScreen().message))
             return
         }
         if kind == "quit_app" {

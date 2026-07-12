@@ -1,22 +1,22 @@
 class Clipir < Formula
   desc "Local, context-first assistant that remembers your work and drafts the next step"
-  homepage "https://github.com/searchsim-org/ClipIR"
-  license "MIT"
+  homepage "https://github.com/anonymous-org/ClipIR"
+  license "Apache-2.0"
 
   # HEAD-only formula until the first tagged release.
   #
   # Setup:
-  #   1. Create tap repo: gh repo create searchsim-org/homebrew-clipir --public
+  #   1. Create tap repo: gh repo create anonymous-org/homebrew-clipir --public
   #   2. Copy this file:  cp homebrew/Formula/clipir.rb <tap-repo>/Formula/
-  #   3. Push & install:  brew tap searchsim-org/clipir
+  #   3. Push & install:  brew tap anonymous-org/clipir
   #                       brew install --HEAD clipir
   #
   # To cut a stable release later:
   #   1. Tag:    git tag v0.1.0 && git push --tags
-  #   2. SHA:    curl -sL https://github.com/searchsim-org/ClipIR/archive/refs/tags/v0.1.0.tar.gz | shasum -a 256
+  #   2. SHA:    curl -sL https://github.com/anonymous-org/ClipIR/archive/refs/tags/v0.1.0.tar.gz | shasum -a 256
   #   3. Add:    url "https://github.com/.../v0.1.0.tar.gz"
   #              sha256 "<computed hash>"
-  head "https://github.com/searchsim-org/ClipIR.git", branch: "main"
+  head "https://github.com/anonymous-org/ClipIR.git", branch: "main"
 
   depends_on "rust" => :build
   depends_on "python@3.12"

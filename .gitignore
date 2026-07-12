@@ -27,3 +27,10 @@ docs/superpowers/
 
 # Research drafts (not part of the product repo)
 /paper/
+
+# Secrets / local env (never commit)
+.env
+.env.*
+
+# stray LaTeX log
+/texput.log

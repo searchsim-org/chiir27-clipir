@@ -286,6 +286,16 @@ def _detect_web_search(message: str):
     return q or None
 
 
+def _detect_screenshot(message: str):
+    """Map a screenshot request to a typed action, e.g. {"kind": "screenshot"}."""
+    return {"kind": "screenshot"} if _SCREENSHOT_RE.search(message or "") else None
+
+
+def _detect_lock(message: str):
+    """Map a lock/sleep request to a typed action, e.g. {"kind": "lock"}."""
+    return {"kind": "lock"} if _LOCK_RE.search(message or "") else None
+
+
 def _detect_quit_app(message: str):
     m = _QUIT_RE.match((message or "").strip())
     if not m:
@@ -847,11 +857,13 @@ class QueryAPIHandler(http.server.BaseHTTPRequestHandler):
         if web:
             self._send_json({"reply": "", "action": {"kind": "web_search", "query": web}})
             return
-        if _SCREENSHOT_RE.search(message):
-            self._send_json({"reply": "", "action": {"kind": "screenshot"}})
+        shot = _detect_screenshot(message)
+        if shot:
+            self._send_json({"reply": "", "action": shot})
             return
-        if _LOCK_RE.search(message):
-            self._send_json({"reply": "", "action": {"kind": "lock"}})
+        lock = _detect_lock(message)
+        if lock:
+            self._send_json({"reply": "", "action": lock})
             return
         quit_target = _detect_quit_app(message)
         if quit_target:

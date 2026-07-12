@@ -42,7 +42,7 @@ chown "${CONSOLE_USER}" "${LAUNCH_AGENTS}/com.clipir.worker.plist"
 if [ ! -f "${DATA_DIR}/config.toml" ]; then
     cat > "${DATA_DIR}/config.toml" << 'TOML'
 # ClipIR Configuration
-# See https://github.com/searchsim-org/ClipIR for documentation
+# See https://github.com/anonymous-org/ClipIR for documentation
 
 [observer]
 t_dwell_seconds = 3
@@ -206,7 +206,7 @@ else
     echo ""
     echo "Chrome extension not included in this package."
     echo "To install it from source:"
-    echo "  git clone https://github.com/searchsim-org/ClipIR.git"
+    echo "  git clone https://github.com/anonymous-org/ClipIR.git"
     echo "  cd ClipIR/extension && npm install && npm run build"
     echo "Then load in Chrome: chrome://extensions -> Load unpacked -> extension/dist"
 fi

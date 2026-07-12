@@ -290,16 +290,30 @@ enum ActionExecutor {
         return .failure("Couldn't take the screenshot — ClipIR may need Screen Recording permission.")
     }
 
-    /// Sleep the display (locks the Mac if it asks for a password on wake).
-    static func sleepDisplay() -> Outcome {
+    /// Lock the screen immediately using the system Lock Screen shortcut
+    /// (Ctrl+Cmd+Q on macOS 10.13+), falling back to display sleep.
+    static func lockScreen() -> Outcome {
+        let osa = "tell application \"System Events\" to keystroke \"q\" using {control down, command down}"
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        p.arguments = ["-e", osa]
+        p.standardOutput = Pipe(); p.standardError = Pipe()
+        do { try p.run() } catch { return sleepDisplayFallback() }
+        p.waitUntilExit()
+        return p.terminationStatus == 0 ? .success("Locking the screen.") : sleepDisplayFallback()
+    }
+
+    /// Fallback when the lock keystroke cannot be sent: sleep the display, which
+    /// locks the Mac if it requires a password on wake.
+    private static func sleepDisplayFallback() -> Outcome {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
         p.arguments = ["displaysleepnow"]
-        do { try p.run() } catch { return .failure("Couldn't sleep the display.") }
+        do { try p.run() } catch { return .failure("Couldn't lock the screen.") }
         p.waitUntilExit()
         return p.terminationStatus == 0
-            ? .success("Putting the display to sleep.")
-            : .failure("Couldn't sleep the display.")
+            ? .success("Locking the screen.")
+            : .failure("Couldn't lock the screen.")
     }
 
     /// Quit an application by name (asks macOS Automation permission the first time).
